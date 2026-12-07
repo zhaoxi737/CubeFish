@@ -16,9 +16,24 @@ interface Props {
   children?: ReactNode
 }
 
+/** 漂浮方块配置：位置 / 尺寸 / 延迟 / 周期 / 配色 / 景深模糊 */
+const FLOAT_BLOCKS = [
+  { left: 5, size: 34, delay: 0, duration: 26, tone: 'grass', blur: 0 },
+  { left: 15, size: 20, delay: 7, duration: 21, tone: 'blue', blur: 0.6 },
+  { left: 26, size: 46, delay: 3.5, duration: 32, tone: 'grass', blur: 1.4 },
+  { left: 35, size: 24, delay: 12, duration: 24, tone: 'cyan', blur: 0 },
+  { left: 44, size: 16, delay: 5, duration: 19, tone: 'grass', blur: 1 },
+  { left: 53, size: 38, delay: 15, duration: 30, tone: 'blue', blur: 0.4 },
+  { left: 62, size: 22, delay: 1.5, duration: 22, tone: 'grass', blur: 0 },
+  { left: 71, size: 30, delay: 9, duration: 28, tone: 'cyan', blur: 1.2 },
+  { left: 80, size: 18, delay: 18, duration: 20, tone: 'grass', blur: 0.8 },
+  { left: 89, size: 42, delay: 6, duration: 34, tone: 'blue', blur: 1.6 },
+] as const
+
 /**
  * 极简主页：只有「当前实例 + 三个按钮」，其余留白。
  * 启动按钮继续挂 .launch/.launch-main/.launch-sub（smoke 会按这三个类名断言）。
+ * 背景动画层（.home-motion）纯装饰，aria-hidden，不参与交互。
  */
 export function HomePage(props: Props) {
   const { instance, running, taskBusy, canLaunch } = props
@@ -29,12 +44,42 @@ export function HomePage(props: Props) {
 
   return (
     <section className="home">
+      <div className="home-motion" aria-hidden="true">
+        <span className="home-aurora home-aurora-a" />
+        <span className="home-aurora home-aurora-b" />
+        <span className="home-aurora home-aurora-c" />
+        {FLOAT_BLOCKS.map((block) => (
+          <span
+            key={block.left}
+            className={`home-block home-block-${block.tone}`}
+            style={{
+              left: `${block.left}%`,
+              width: block.size,
+              height: block.size,
+              animationDelay: `${block.delay}s`,
+              animationDuration: `${block.duration}s`,
+              filter: block.blur ? `blur(${block.blur}px)` : undefined,
+            }}
+          />
+        ))}
+        <span className="home-wave home-wave-a" />
+        <span className="home-wave home-wave-b" />
+      </div>
+
       <div className="home-main">
-        <button type="button" className="home-switch" onClick={props.onSwitchInstance} title="切换实例（打开版本管理）">
+        <button
+          type="button"
+          className="home-switch home-rise"
+          onClick={props.onSwitchInstance}
+          title="切换实例（打开版本管理）"
+          style={{ animationDelay: '60ms' }}
+        >
           当前实例
         </button>
-        <h1 className="home-name">{name}</h1>
-        <div className="home-meta">
+        <h1 className="home-name home-rise" style={{ animationDelay: '140ms' }}>
+          {name}
+        </h1>
+        <div className="home-meta home-rise" style={{ animationDelay: '210ms' }}>
           {meta.map((item, index) => (
             <span key={item} className="home-meta-item">
               {index > 0 ? <span className="home-meta-dot" /> : null}
@@ -43,7 +88,7 @@ export function HomePage(props: Props) {
           ))}
         </div>
 
-        <div className="home-actions">
+        <div className="home-actions home-rise" style={{ animationDelay: '300ms' }}>
           <button type="button" className="home-btn cf-btn cf-btn--lg" onClick={props.onOpenFolder}>
             <IconFolder size={16} />
             打开游戏目录
@@ -73,7 +118,9 @@ export function HomePage(props: Props) {
           </button>
         </div>
 
-        <div className="home-hint">回车直接启动</div>
+        <div className="home-hint home-rise" style={{ animationDelay: '420ms' }}>
+          回车直接启动
+        </div>
       </div>
 
       {props.children ? <div className="home-status">{props.children}</div> : null}

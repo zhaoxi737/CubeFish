@@ -207,6 +207,10 @@ export interface SettingsShape {
   preferredJavaPath: string
   /** P31：手动添加的 java.exe 路径 */
   manualJavaPaths: string[]
+  /** P42：启动时后台自检并自动补全缺失的 Java（默认开） */
+  javaAutoProvision: boolean
+  /** P42：需要保证存在的主版本，按优先级排列（默认 21 主、17 兜底） */
+  javaProvisionMajors: number[]
   /** P31：启动窗口宽 0..16384；0 = 用游戏默认 */
   launchWindowWidth: number
   /** P31：启动窗口高 0..16384；0 = 用游戏默认 */
@@ -361,9 +365,50 @@ export interface JavaRuntimeInfo {
   home: string
   version: string
   major: number
-  source: 'env' | 'path' | 'common' | 'mojang' | 'manual'
+  source: 'env' | 'path' | 'common' | 'mojang' | 'manual' | 'auto'
   /** P31：是否是用户首选 Java（settings.preferredJavaPath） */
   preferred?: boolean
+}
+
+/** P42：某个下载源的一次尝试（失败也会留下来给用户看） */
+export interface JavaProvisionAttempt {
+  /** mojang / adoptium / microsoft / azul */
+  source: string
+  label: string
+  ok: boolean
+  error?: string
+  /** 毫秒 */
+  ms?: number
+}
+
+/** P42：一次自检/补全的总结 */
+export interface JavaProvisionReport {
+  ok: boolean
+  /** 本次真正装好的版本 */
+  installed: { major: number; path: string }[]
+  /** 已经存在、无需补全的版本 */
+  satisfied: number[]
+  attempts: JavaProvisionAttempt[]
+  summary: string
+}
+
+/** P42：后台补全 Java 的实时状态，渲染层轮询它画进度 */
+export interface JavaProvisionState {
+  status: 'idle' | 'checking' | 'downloading' | 'extracting' | 'done' | 'failed' | 'skipped'
+  /** 当前正在补的主版本 */
+  major: number | null
+  /** 当前使用的源 id */
+  source: string | null
+  /** 0..100 */
+  percent: number
+  message: string
+  /** 本次启动已经装好的版本 */
+  installed: { major: number; path: string }[]
+  /** 已尝试过的源 */
+  attempts: JavaProvisionAttempt[]
+  /** 完成后的一句话结论 */
+  summary?: string
+  updatedAt: number
 }
 
 export interface LaunchResult {

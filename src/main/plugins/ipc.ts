@@ -28,6 +28,8 @@ import type {
   InstalledContent,
   InstallerRunRequest,
   InstallerRunResult,
+  JavaProvisionReport,
+  JavaProvisionState,
   JavaRuntimeInfo,
   LaunchDryRun,
   LaunchResult,
@@ -278,6 +280,8 @@ export function createIpcPlugin(config: IpcConfig): LauncherPlugin<void> {
       return { ok: true }
     })
     handle<JavaRuntimeInfo>(CH.javaInstallRuntime, (major: number) => java.installRuntime(major))
+    handle<JavaProvisionState>(CH.javaProvisionStatus, () => java.provisionStatus())
+    handle<JavaProvisionReport>(CH.javaProvisionRetry, () => java.retryProvision())
     handle<{ ok: boolean; applied: number; message?: string }>(CH.gpuSet, (enabled: boolean) => gpu.setEnabled(enabled))
     handle<{ enabled: boolean; entries: number }>(CH.gpuStatus, () => gpu.status())
     handle<LaunchResult>(CH.launchStart, (instanceId?: string) => launch.start(instanceId ?? 'default'))

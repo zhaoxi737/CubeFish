@@ -49,6 +49,8 @@ export const CH = {
   javaAddManual: 'java:add-manual',
   javaSetPreferred: 'java:set-preferred',
   javaInstallRuntime: 'java:install-runtime',
+  javaProvisionStatus: 'java:provision-status',
+  javaProvisionRetry: 'java:provision-retry',
   gpuSet: 'gpu:set',
   gpuStatus: 'gpu:status',
   launchStart: 'launch:start',

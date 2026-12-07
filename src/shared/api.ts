@@ -31,6 +31,8 @@ import type {
   InstallResult,
   InstallerRunRequest,
   InstallerRunResult,
+  JavaProvisionReport,
+  JavaProvisionState,
   JavaRuntimeInfo,
   LaunchDryRun,
   LaunchResult,
@@ -103,6 +105,10 @@ export interface QdoApi {
     setPreferred(path: string): Promise<{ ok: boolean }>
     /** P31：下载指定主版本的 Mojang 官方 Java 运行时（8/16/17/21/25）并设为首选 */
     installRuntime(major: number): Promise<JavaRuntimeInfo>
+    /** P42：后台自检/补全的实时状态（设置页轮询） */
+    provisionStatus(): Promise<JavaProvisionState>
+    /** P42：忽略开关强制重跑一次自检 */
+    retryProvision(): Promise<JavaProvisionReport>
   }
   gpu: {
     /** P31：立即把高性能显卡启用状态应用到所有探测到的 java.exe/javaw.exe */

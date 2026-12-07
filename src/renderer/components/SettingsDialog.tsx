@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AccountState, AccountSummary, DeviceCodeInfo, JavaRuntimeInfo, SettingsPatch, SettingsShape } from '../../shared/types'
+import type { AccountState, AccountSummary, DeviceCodeInfo, JavaProvisionState, JavaRuntimeInfo, SettingsPatch, SettingsShape } from '../../shared/types'
+import { provisionText } from './provisionText'
 
 interface Props {
   settings: SettingsShape
@@ -25,6 +26,8 @@ export function SettingsDialog({ settings, onClose, onSave, onNotify, variant = 
   const [gpuBusy, setGpuBusy] = useState(false)
   const [javaDlBusy, setJavaDlBusy] = useState(false)
   const [javaDlMajor, setJavaDlMajor] = useState(21)
+  const [javaProvision, setJavaProvision] = useState<JavaProvisionState | null>(null)
+  const [provisionBusy, setProvisionBusy] = useState(false)
 
   const refreshAccounts = useCallback(async () => {
     if (typeof window.qdo === 'undefined') return
@@ -54,6 +57,32 @@ export function SettingsDialog({ settings, onClose, onSave, onNotify, variant = 
       .then((status) => setGpuStatus(status))
       .catch(() => setGpuStatus(null))
   }, [refreshAccounts])
+
+  // P42：轮询后台补全状态（设置页开着时才轮询，1.5s 一次）
+  useEffect(() => {
+    if (typeof window.qdo === 'undefined') return
+    let alive = true
+    const tick = () => {
+      void window.qdo.java
+        .provisionStatus()
+        .then((state) => {
+          if (alive) setJavaProvision(state)
+        })
+        .catch(() => undefined)
+    }
+    tick()
+    const timer = window.setInterval(tick, 1500)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  // 补全完成后刷新 Java 列表，让新装好的运行时立刻可选
+  useEffect(() => {
+    if (javaProvision?.status !== 'done' || typeof window.qdo === 'undefined') return
+    void window.qdo.java.list().then(setJavas).catch(() => undefined)
+  }, [javaProvision?.status])
 
   const loginMicrosoft = useCallback(async () => {
     if (typeof window.qdo === 'undefined') return
@@ -129,6 +158,8 @@ export function SettingsDialog({ settings, onClose, onSave, onNotify, variant = 
         useHighPerformanceGpu: draft.useHighPerformanceGpu,
         preferredJavaPath: draft.preferredJavaPath,
         manualJavaPaths: draft.manualJavaPaths,
+        javaAutoProvision: draft.javaAutoProvision,
+        javaProvisionMajors: draft.javaProvisionMajors,
         launchWindowWidth: draft.launchWindowWidth,
         launchWindowHeight: draft.launchWindowHeight,
         launchFullscreen: draft.launchFullscreen,
@@ -366,6 +397,65 @@ export function SettingsDialog({ settings, onClose, onSave, onNotify, variant = 
           </label>
 
           <div className="settings-group-title">Java 运行环境</div>
+          <label className="field field-inline">
+            <input
+              type="checkbox"
+              checked={draft.javaAutoProvision}
+              onChange={(event) => update('javaAutoProvision', event.target.checked)}
+            />
+            <span>
+              打开启动器时自动检查 Java {draft.javaProvisionMajors.join(' / ')}，缺了就在后台补齐
+              （官方源失败会依次换 Adoptium / Microsoft / Azul）
+            </span>
+          </label>
+          <div className="field-hint">{provisionText(javaProvision)}</div>
+          {javaProvision && ['checking', 'downloading', 'extracting'].includes(javaProvision.status) ? (
+            <div
+              style={{
+                height: 6,
+                borderRadius: 3,
+                background: 'rgba(255,255,255,0.10)',
+                overflow: 'hidden',
+                margin: '2px 0 10px',
+              }}
+            >
+              <div
+                style={{
+                  height: '100%',
+                  width: `${Math.max(4, Math.min(100, javaProvision.percent))}%`,
+                  background: 'var(--accent, #4ade80)',
+                  transition: 'width .3s ease',
+                }}
+              />
+            </div>
+          ) : null}
+          <div className="pack-row">
+            <button
+              type="button"
+              className="ghost tiny"
+              disabled={provisionBusy}
+              onClick={async () => {
+                if (typeof window.qdo === 'undefined') return
+                setProvisionBusy(true)
+                try {
+                  const report = await window.qdo.java.retryProvision()
+                  onNotify?.(report.ok ? `Java 自检：${report.summary}` : `Java 补全失败：${report.summary}`)
+                  setJavas(await window.qdo.java.list())
+                } catch (err) {
+                  onNotify?.(`补全失败：${err instanceof Error ? err.message : String(err)}`)
+                } finally {
+                  setProvisionBusy(false)
+                }
+              }}
+            >
+              {provisionBusy ? '正在补全…' : '立即检查并补全'}
+            </button>
+            {javaProvision?.attempts?.length ? (
+              <span className="field-hint">
+                已试 {javaProvision.attempts.map((item) => `${item.source}${item.ok ? '✓' : '✕'}`).join(' ')}
+              </span>
+            ) : null}
+          </div>
           {javas.length === 0 ? (
             <div className="field-hint">正在检测本机 Java…（没检测到就点下面「手动添加」）</div>
           ) : (

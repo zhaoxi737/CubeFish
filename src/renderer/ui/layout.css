@@ -476,3 +476,297 @@
 #root .dialog.is-page .dialog-body {
   padding-top: 18px;
 }
+
+/* ============================================================================
+ * S7：主页动态皮肤
+ *   · 极光层：三团柔光缓慢漂移 + 明暗呼吸
+ *   · 漂浮方块：像素方块自下而上飘过，带旋转与景深模糊
+ *   · 水波：底部两层波纹横向滚动（呼应「方块鱼」）
+ *   · 文字：逐条上浮淡入
+ *   · 启动按钮：呼吸光晕 + 悬停高光扫过
+ * 全部只动 transform / opacity，GPU 合成；不改 DOM 契约与按钮行为。
+ * 系统开启「减少动态效果」时全部关闭。
+ * ========================================================================== */
+
+.home-motion {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: home-motion-in 900ms ease 40ms both;
+}
+
+@keyframes home-motion-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- 极光 ---- */
+.home-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  will-change: transform, opacity;
+}
+
+.home-aurora-a {
+  top: -240px;
+  left: -180px;
+  width: 660px;
+  height: 660px;
+  background: radial-gradient(circle at 38% 38%, rgba(126, 217, 87, 0.62), rgba(126, 217, 87, 0.08) 58%, transparent 72%);
+  animation: home-drift-a 26s ease-in-out infinite;
+}
+
+.home-aurora-b {
+  top: 4%;
+  right: -200px;
+  width: 620px;
+  height: 620px;
+  background: radial-gradient(circle at 55% 45%, rgba(77, 107, 254, 0.6), rgba(77, 107, 254, 0.08) 56%, transparent 72%);
+  animation: home-drift-b 34s ease-in-out infinite;
+}
+
+.home-aurora-c {
+  bottom: -280px;
+  left: 34%;
+  width: 760px;
+  height: 520px;
+  background: radial-gradient(circle at 50% 55%, rgba(86, 204, 242, 0.34), rgba(86, 204, 242, 0.04) 58%, transparent 74%);
+  animation: home-drift-c 29s ease-in-out infinite;
+}
+
+@keyframes home-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(84px, 56px, 0) scale(1.16);
+    opacity: 0.9;
+  }
+}
+
+@keyframes home-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(-96px, 72px, 0) scale(0.92);
+    opacity: 0.95;
+  }
+}
+
+@keyframes home-drift-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.98);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(64px, -46px, 0) scale(1.14);
+    opacity: 0.7;
+  }
+}
+
+/* ---- 漂浮方块 ---- */
+.home-block {
+  position: absolute;
+  bottom: -90px;
+  border-radius: 4px;
+  opacity: 0;
+  will-change: transform, opacity;
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.22),
+    inset 0 2px 0 rgba(255, 255, 255, 0.26);
+  animation-name: home-float;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.home-block-grass {
+  background: linear-gradient(160deg, #9bea74 0%, #6ccb43 52%, #4a9e2b 100%);
+}
+
+.home-block-blue {
+  background: linear-gradient(160deg, #91a8ff 0%, #5f7dff 55%, #3b56cc 100%);
+}
+
+.home-block-cyan {
+  background: linear-gradient(160deg, #9ff0e3 0%, #4fc9bd 55%, #2b8e88 100%);
+}
+
+@keyframes home-float {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(34px, -48vh, 0) rotate(160deg);
+  }
+  88% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate3d(-22px, -104vh, 0) rotate(340deg);
+    opacity: 0;
+  }
+}
+
+/* ---- 底部水波 ---- */
+.home-wave {
+  position: absolute;
+  left: 0;
+  width: calc(100% + 340px);
+  height: 132px;
+  bottom: -6px;
+  background-repeat: repeat-x;
+  background-size: 340px 132px;
+  will-change: transform;
+}
+
+.home-wave-a {
+  background-image:
+    radial-gradient(120px 34px at 90px 100%, rgba(126, 217, 87, 0.22), transparent 72%),
+    radial-gradient(96px 26px at 250px 100%, rgba(77, 107, 254, 0.18), transparent 72%);
+  animation: home-wave-slide 17s linear infinite;
+}
+
+.home-wave-b {
+  bottom: -26px;
+  height: 150px;
+  opacity: 0.8;
+  background-image:
+    radial-gradient(150px 42px at 40px 100%, rgba(86, 204, 242, 0.16), transparent 74%),
+    radial-gradient(110px 30px at 210px 100%, rgba(126, 217, 87, 0.12), transparent 74%);
+  animation: home-wave-slide 26s linear infinite reverse;
+}
+
+@keyframes home-wave-slide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-340px, 0, 0);
+  }
+}
+
+/* ---- 文字逐条浮现 ---- */
+.home-rise {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: home-rise 640ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 内容层压在动画层之上 */
+#root .home .home-main,
+#root .home .home-status {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- 启动按钮：呼吸光晕 + 悬停高光 ---- */
+#root .home .launch {
+  position: relative;
+}
+
+#root .home .launch::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(58% 120% at 50% 50%, rgba(140, 233, 96, 0.55), transparent 72%);
+  filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
+  animation: home-launch-glow 3.8s ease-in-out infinite;
+}
+
+#root .home .launch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, 0.55) 50%, transparent 68%);
+  transform: translateX(-130%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+#root .home .launch:hover:not(:disabled)::before {
+  opacity: 1;
+  animation: home-launch-sheen 820ms ease-out;
+}
+
+@keyframes home-launch-glow {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes home-launch-sheen {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+/* ---- 尊重系统「减少动态效果」---- */
+@media (prefers-reduced-motion: reduce) {
+  .home-motion,
+  .home-aurora,
+  .home-wave,
+  .home-rise,
+  #root .home .launch::after,
+  #root .home .launch::before {
+    animation: none !important;
+  }
+
+  .home-motion {
+    opacity: 1;
+  }
+
+  .home-rise {
+    opacity: 1;
+    transform: none;
+  }
+
+  .home-block {
+    display: none;
+  }
+
+  #root .home .launch::after {
+    opacity: 0;
+  }
+}

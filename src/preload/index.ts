@@ -47,6 +47,8 @@ const api: QdoApi = {
     addManual: (path) => ipcRenderer.invoke(CH.javaAddManual, path),
     setPreferred: (path) => ipcRenderer.invoke(CH.javaSetPreferred, path),
     installRuntime: (major) => ipcRenderer.invoke(CH.javaInstallRuntime, major),
+    provisionStatus: () => ipcRenderer.invoke(CH.javaProvisionStatus),
+    retryProvision: () => ipcRenderer.invoke(CH.javaProvisionRetry),
   },
   gpu: {
     setEnabled: (enabled) => ipcRenderer.invoke(CH.gpuSet, enabled),

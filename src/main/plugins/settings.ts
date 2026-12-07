@@ -34,6 +34,8 @@ export const DEFAULT_SETTINGS: SettingsShape = {
   useHighPerformanceGpu: false,
   preferredJavaPath: '',
   manualJavaPaths: [],
+  javaAutoProvision: true,
+  javaProvisionMajors: [21, 17],
   launchWindowWidth: 0,
   launchWindowHeight: 0,
   launchFullscreen: false,
@@ -134,6 +136,13 @@ function sanitize(input: Partial<SettingsShape>): Partial<SettingsShape> {
   if (typeof input.isolatedMods === 'boolean') out.isolatedMods = input.isolatedMods
   if (typeof input.useHighPerformanceGpu === 'boolean') out.useHighPerformanceGpu = input.useHighPerformanceGpu
   if (typeof input.preferredJavaPath === 'string') out.preferredJavaPath = input.preferredJavaPath.trim()
+  if (typeof input.javaAutoProvision === 'boolean') out.javaAutoProvision = input.javaAutoProvision
+  if (Array.isArray(input.javaProvisionMajors)) {
+    const majors = input.javaProvisionMajors
+      .map((value) => (typeof value === 'number' ? Math.round(value) : Number.NaN))
+      .filter((value) => Number.isFinite(value) && value >= 8 && value <= 25)
+    out.javaProvisionMajors = [...new Set(majors)].slice(0, 4)
+  }
   if (Array.isArray(input.manualJavaPaths)) {
     const seen = new Set<string>()
     const paths: string[] = []

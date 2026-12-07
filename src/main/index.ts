@@ -5,6 +5,7 @@ import path from 'node:path'
 import AdmZip from 'adm-zip'
 import { fileURLToPath } from 'node:url'
 import { bootKernel, type Kernel } from './kernel'
+import type { JavaService } from './plugins/java'
 import {
   runAnalyzeCli,
   runChatCli,
@@ -70,6 +71,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 // 插件沙箱 worker 与主进程 bundle 同级（out/plugin-worker.mjs）
 process.env.QDOQMC_PLUGIN_WORKER = path.join(here, '..', 'plugin-worker.mjs')
 const isSmoke = process.argv.includes('--smoke')
+/** P42：headless 自检，用来在没有装 Java 的环境里验后台补全链路 */
+const isJavaProvisionMode = process.argv.includes('--java-provision')
 const isCrashSmoke = process.argv.includes('--smoke-crash')
 const isSettingsSmoke = process.argv.includes('--smoke-settings')
 // P42：录屏演示模式（给自动运营脚本录制操作视频用）
@@ -1098,6 +1101,13 @@ if (!gotLock) {
         getWindow: () => mainWindow,
       })
 
+      if (isJavaProvisionMode) {
+        const javaService = kernel.ctx.get('java') as JavaService | undefined
+        const report = await javaService?.autoProvision({ force: true, reason: 'cli' })
+        console.log(JSON.stringify({ report, status: javaService?.provisionStatus() }, null, 2))
+        app.exit(report?.ok ? 0 : 1)
+        return
+      }
       if (installTarget) {
         const code = await runInstallCli(kernel, installTarget)
         app.exit(code)
@@ -1299,6 +1309,18 @@ if (!gotLock) {
       mainWindow.on('closed', () => {
         mainWindow = null
       })
+
+      // P42：窗口起来之后再跑 Java 自检，缺 21/17 就后台补全；失败只写日志，不打扰用户。
+      if (!isSmoke && !isDemo && !isJavaProvisionMode) {
+        const javaService = kernel.ctx.get('java') as JavaService | undefined
+        if (javaService?.autoProvision) {
+          setTimeout(() => {
+            void javaService
+              .autoProvision({ reason: 'startup' })
+              .catch((err) => console.warn('[java] 后台补全失败:', err))
+          }, 5_000)
+        }
+      }
 
       app.on('before-quit', () => {
         try {
